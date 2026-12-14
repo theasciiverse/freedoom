@@ -56,8 +56,13 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             sudo apt-get update
             sudo apt-get install -y libchafa-dev libglib2.0-dev libpcre2-dev
-          else
+          elif [ "$(uname -m)" = arm64 ]; then
             brew install chafa pkgconf
+          else
+            # Homebrew has no Intel Mac bottles any more (2026): chafa and
+            # GLib would be compiled from source for most of an hour, so
+            # the Intel build goes without the chafa pictures
+            echo "Intel Mac: building without chafa"
           fi
 
       - name: Build
