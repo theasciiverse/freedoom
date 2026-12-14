@@ -14,8 +14,9 @@
  *                  quadrants, sextants and the diagonal wedges of Symbols for
  *                  Legacy Computing (U+1FB3C on), the same in every font.
  *
- * The game's frame (320x200 with -scaling 1) is fitted to the terminal at
- * Doom's 4:3, centred, and follows the terminal when it is resized. Our own
+ * The game's frame (320x200 with -scaling 1, wider with Widescreen) is
+ * fitted to the terminal at its own shape, Doom's pixels 1.2 times as tall
+ * as wide, centred, and follows the terminal when it is resized. Our own
  * pictures send only the cells that changed since the last frame.
  *
  * This file is in the public domain.
@@ -40,6 +41,32 @@ extern char **environ;
 /* The Picture setting, saved in the config as av_picture. */
 int av_picture = 0;
 
+/* Widescreen, saved as av_widescreen: the game as wide as the terminal's
+ * shape, up to 21:9 (MAXWIDTH in i_video.h), instead of Doom's 4:3. */
+int av_widescreen = 1;
+
+/* Doom's 320x200 is shown at 4:3, so a pixel is 1.2 times as tall as wide:
+ * a frame fw wide and fh tall is fw * 5 by fh * 6 in square pixels. */
+#define AV_MAXWIDTH 560
+
+unsigned AV_WantWidth(void)
+{
+    struct winsize ws;
+    unsigned w;
+
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) != 0 || ws.ws_col == 0 ||
+        ws.ws_row == 0)
+        return 320;
+    /* the terminal is cols by rows * 2 square pixels; 200 Doom rows are
+     * 240 square ones, so the width that fills it is 120 * cols / rows,
+     * kept to steps of 16 so the 320 sit in the middle on whole pixels */
+    w = 120u * ws.ws_col / ws.ws_row;
+    if (w > AV_MAXWIDTH)
+        w = AV_MAXWIDTH;
+    w &= ~15u;
+    return w < 320 ? 320 : w;
+}
+
 unsigned AV_Pictures(void)
 {
     unsigned mask = 1u | 2u | 4u;
@@ -62,6 +89,7 @@ typedef struct
 static cell_t *cells;
 static unsigned cell_cols, cell_rows;
 static int drawn_picture = -1;
+static unsigned drawn_fw;       /* the frame width the cells are for */
 static char *out;
 static size_t out_size;
 
@@ -466,7 +494,8 @@ void AV_DrawHalf(const uint32_t *fb, unsigned fw, unsigned fh)
 
     /* a new size or picture: forget what is on screen, start from clear */
     fresh = cols != cell_cols || rows != cell_rows || cells == NULL ||
-            picture != drawn_picture;
+            picture != drawn_picture || fw != drawn_fw;
+    drawn_fw = fw;
     if (fresh)
     {
         free(cells);
@@ -481,16 +510,17 @@ void AV_DrawHalf(const uint32_t *fb, unsigned fw, unsigned fh)
         out = malloc(out_size);
     }
 
-    /* the picture at 4:3 in square pixels, as big as fits */
-    if (cols * 3 / 4 <= rows * 2)
+    /* the picture at its own shape in square pixels (fw * 5 by fh * 6,
+     * 4:3 for Doom's 320x200), as big as fits */
+    if ((unsigned long) cols * fh * 6 <= (unsigned long) rows * 2 * fw * 5)
     {
         w = cols;
-        h = cols * 3 / 4;
+        h = (unsigned) ((unsigned long) cols * fh * 6 / (fw * 5));
     }
     else
     {
         h = rows * 2;
-        w = h * 4 / 3;
+        w = (unsigned) ((unsigned long) h * fw * 5 / (fh * 6));
     }
     h &= ~1u;
     if (w == 0 || h == 0)

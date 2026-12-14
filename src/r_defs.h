@@ -48,7 +48,7 @@
 #define SIL_TOP			2
 #define SIL_BOTH		3
 
-#define MAXDRAWSEGS		256
+#define MAXDRAWSEGS		2048    // Asciiverse: was 256 (widescreen)
 
 
 
@@ -433,11 +433,11 @@ typedef struct
   byte		pad1;
   // Here lies the rub for all
   //  dynamic resize/change of resolution.
-  byte		top[SCREENWIDTH];
+  byte		top[MAXWIDTH];
   byte		pad2;
   byte		pad3;
   // See above.
-  byte		bottom[SCREENWIDTH];
+  byte		bottom[MAXWIDTH];
   byte		pad4;
 
 } visplane_t;

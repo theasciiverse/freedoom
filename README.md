@@ -10,7 +10,9 @@ the [Asciiverse](https://asciiverse.sh) catalog.
 ## Playing
 
 Run `freedoom`. It plays Phase 1; `freedoom -iwad freedoom2.wad` plays
-Phase 2. The bigger the terminal window, the sharper the picture. A terminal
+Phase 2. The bigger the terminal window, the sharper the picture, and a
+wide window gets a wide view: up to 21:9, seeing more to the sides (Options,
+Widescreen turns it off). A terminal
 that reports key releases (Ghostty, kitty, WezTerm, foot) gives exact
 movement and lets Ctrl, Shift and Alt fire, run and strafe.
 

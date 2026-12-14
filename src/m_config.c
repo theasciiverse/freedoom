@@ -169,6 +169,13 @@ static default_t	doom_defaults_list[] =
     CONFIG_VARIABLE_INT(av_picture),
 
     //!
+    // Asciiverse: widescreen on (1, as wide as the terminal's shape, up to
+    // 21:9) or off (0, Doom's 4:3), Options, Widescreen.
+    //
+
+    CONFIG_VARIABLE_INT(av_widescreen),
+
+    //!
     // Asciiverse: sound on (1) or off (0), Options, Sound Volume, Sound.
     //
 

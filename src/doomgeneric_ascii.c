@@ -16,6 +16,7 @@
 //
 
 #include "doomgeneric.h"
+#include "i_video.h"
 #include "doomkeys.h"
 #include "i_system.h"
 #include "m_argv.h"
@@ -319,6 +320,22 @@ void DG_Init(void)
 	if (av_keys)
 		AV_InputInit();
 #endif
+}
+
+/* Asciiverse: the screen width the terminal asks for: wider than Doom's
+ * 320 only for our pictures (-chars half) at -scaling 1 with Widescreen on */
+#ifndef OS_WINDOWS
+unsigned AV_WantWidth(void);
+#endif
+extern int av_widescreen;
+
+int DG_WantWidth(void)
+{
+#ifndef OS_WINDOWS
+	if (character_set == HALF && av_widescreen && DOOMGENERIC_RESY == SCREENHEIGHT)
+		return (int) AV_WantWidth();
+#endif
+	return ORIGWIDTH;
 }
 
 void DG_DrawFrame(void)

@@ -181,11 +181,29 @@ void D_Display (void)
     bool			done;
     bool			wipe;
     bool			redrawsbar;
+    bool			newwidth = false;
 
     if (nodrawers)
     	return;                    // for comparative timing / profiling
 
     redrawsbar = false;
+
+    // Asciiverse: widescreen. The width the terminal asks for, changed
+    // here between frames: the view, back screen, status bar and automap
+    // are made again for it.
+    {
+		extern int DG_WantWidth(void);
+		int w = DG_WantWidth();
+
+		if (w != SCREENWIDTH)
+		{
+			SCREENWIDTH = w;
+			R_ResizeScreen ();
+			AM_ResizeScreen ();
+			setsizeneeded = true;
+			newwidth = true;
+		}
+    }
 
     // change the view size if needed
     if (setsizeneeded)
@@ -215,7 +233,7 @@ void D_Display (void)
 			break;
 		if (automapactive)
 			AM_Drawer ();
-		if (wipe || (viewheight != 200 && fullscreen) )
+		if (wipe || (viewheight != 200 && fullscreen) || newwidth)
 			redrawsbar = true;
 		if (inhelpscreensstate && !inhelpscreens)
 			redrawsbar = true;              // just put away the help screen
@@ -258,7 +276,7 @@ void D_Display (void)
     }
 
     // see if the border needs to be updated to the screen
-    if (gamestate == GS_LEVEL && !automapactive && scaledviewwidth != 320)
+    if (gamestate == GS_LEVEL && !automapactive && scaledviewwidth != SCREENWIDTH)
     {
 		if (menuactive || menuactivestate || !viewactivestate)
 			borderdrawcount = 3;
@@ -288,7 +306,7 @@ void D_Display (void)
 			y = 4;
 		else
 			y = viewwindowy+4;
-		V_DrawPatchDirect(viewwindowx + (scaledviewwidth - 68) / 2, y,
+		V_DrawPatchDirect(viewwindowx + (scaledviewwidth - 68) / 2 - WIDESCREENDELTA, y,
 							  W_CacheLumpName (DEH_String("M_PAUSE"), PU_CACHE));
     }
 
@@ -367,6 +385,11 @@ void D_BindVariables(void)
         extern int av_picture, av_sound;
 
         M_BindVariable("av_picture",         &av_picture);
+        {
+            extern int av_widescreen;
+
+            M_BindVariable("av_widescreen",  &av_widescreen);
+        }
         M_BindVariable("av_sound",           &av_sound);
     }
 #endif
@@ -492,7 +515,7 @@ void D_PageTicker (void)
 //
 void D_PageDrawer (void)
 {
-    V_DrawPatch (0, 0, W_CacheLumpName(pagename, PU_CACHE));
+    V_DrawPatchFullScreen (W_CacheLumpName(pagename, PU_CACHE));
 }
 
 

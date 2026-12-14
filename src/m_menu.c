@@ -195,6 +195,7 @@ void M_MusicVol(int choice);
 void M_ChangeDetail(int choice);
 #ifdef AV_SOUND
 static void M_ChangePicture(int choice);
+static void M_ChangeWidescreen(int choice);
 static void M_ToggleSound(int choice);
 #endif
 void M_SizeDisplay(int choice);
@@ -347,6 +348,7 @@ enum
     option_empty2,
     soundvol,
 #ifdef AV_SOUND
+    widescreen,     // Asciiverse: label and value drawn in M_DrawOptions
 #endif
     opt_end
 } options_e;
@@ -366,7 +368,10 @@ menuitem_t OptionsMenu[]=
     {-1,"",0,'\0'},
     {2,"M_MSENS",	M_ChangeSensitivity,'m'},
     {-1,"",0,'\0'},
-    {1,"M_SVOL",	M_Sound,'s'}
+    {1,"M_SVOL",	M_Sound,'s'},
+#ifdef AV_SOUND
+    {2,"",	M_ChangeWidescreen,'w'}
+#endif
 };
 
 menu_t  OptionsDef =
@@ -375,7 +380,11 @@ menu_t  OptionsDef =
     &MainDef,
     OptionsMenu,
     M_DrawOptions,
+#ifdef AV_SOUND
+    60,26,          // Asciiverse: up 11, so Widescreen fits above the status bar
+#else
     60,37,
+#endif
     0
 };
 
@@ -839,7 +848,7 @@ void M_DrawReadThis1(void)
 
     lumpname = DEH_String(lumpname);
     
-    V_DrawPatchDirect (0, 0, W_CacheLumpName(lumpname, PU_CACHE));
+    V_DrawPatchFullScreen (W_CacheLumpName(lumpname, PU_CACHE));
 
     ReadDef1.x = skullx;
     ReadDef1.y = skully;
@@ -857,7 +866,7 @@ void M_DrawReadThis2(void)
     // We only ever draw the second page if this is 
     // gameversion == exe_doom_1_9 and gamemode == registered
 
-    V_DrawPatchDirect(0, 0, W_CacheLumpName(DEH_String("HELP1"), PU_CACHE));
+    V_DrawPatchFullScreen(W_CacheLumpName(DEH_String("HELP1"), PU_CACHE));
 }
 
 
@@ -919,6 +928,16 @@ static void M_ChangePicture(int choice)
             break;
     }
     av_picture = order[at];
+}
+
+// Asciiverse: widescreen on or off, saved as av_widescreen; the screen
+// takes its new width at the next frame (D_Display)
+static void M_ChangeWidescreen(int choice)
+{
+    extern int av_widescreen;
+
+    (void) choice;
+    av_widescreen = !av_widescreen;
 }
 #endif
 
@@ -1068,8 +1087,13 @@ static char *msgNames[2] = {"M_MSGOFF","M_MSGON"};
 
 void M_DrawOptions(void)
 {
+#ifdef AV_SOUND
+    V_DrawPatchDirect(108, 6, W_CacheLumpName(DEH_String("M_OPTTTL"),
+                                              PU_CACHE));
+#else
     V_DrawPatchDirect(108, 15, W_CacheLumpName(DEH_String("M_OPTTTL"),
                                                PU_CACHE));
+#endif
 	
 #ifndef AV_SOUND
     V_DrawPatchDirect(OptionsDef.x + 175, OptionsDef.y + LINEHEIGHT * detail,
@@ -1102,6 +1126,15 @@ void M_DrawOptions(void)
         if (x + M_StringWidth(names[p]) > 316)
             x = 316 - M_StringWidth(names[p]);
         M_WriteText(x, OptionsDef.y + LINEHEIGHT * detail + 4, names[p]);
+    }
+    {
+        // Widescreen has no picture of its own in the WAD: label and value
+        // in the menu's text
+        extern int av_widescreen;
+        int y = OptionsDef.y + LINEHEIGHT * widescreen + 4;
+
+        M_WriteText(OptionsDef.x, y, "WIDESCREEN");
+        M_WriteText(OptionsDef.x + 175, y, av_widescreen ? "ON" : "OFF");
     }
 #endif
 }
@@ -1492,7 +1525,7 @@ M_WriteText
 	}
 		
 	w = SHORT (hu_font[c]->width);
-	if (cx+w > SCREENWIDTH)
+	if (cx+w > ORIGWIDTH)
 	    break;
 	V_DrawPatchDirect(cx, cy, hu_font[c]);
 	cx+=w;
@@ -2094,7 +2127,7 @@ void M_Drawer (void)
                 start += strlen(string);
             }
 
-	    x = SCREENWIDTH/2 - M_StringWidth(string) / 2;
+	    x = ORIGWIDTH/2 - M_StringWidth(string) / 2;
 	    M_WriteText(x, y, string);
 	    y += SHORT(hu_font[0]->height);
 	}

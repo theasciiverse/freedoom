@@ -8,7 +8,9 @@ the Asciiverse catalog as **Freedoom**. Upstream is active
 
 - Ours: exact key releases (kitty keyboard protocol, else inferred), the
   mouse (SGR reports, pixels via 1016 where offered; `-nomouse`),
-  the half-block picture (`-chars half`) and the other pictures, chafa's
+  the half-block picture (`-chars half`) and the other pictures,
+  widescreen up to 21:9 (`SCREENWIDTH` is a variable, `ORIGWIDTH` 320,
+  arrays by `MAXWIDTH`; PATCHES.md), chafa's
   linked in statically in releases (`AV_CHAFA_STATIC=1`; the release is
   then GPL-3.0-or-later, notices in `asciiverse/licenses/`), sound effects and OPL music via
   miniaudio and Chocolate Doom 3.1.1's OPL code, gamepads on Linux
@@ -38,3 +40,8 @@ the Asciiverse catalog as **Freedoom**. Upstream is active
 - The start script runs the game from ~/.local/share/freedoom (its config
   and saves go to the current folder).
 - Preview: `python3 asciiverse/record-preview.py` (needs pyte).
+- The Makefile tracks no header dependencies: after changing a header
+  (`i_video.h`, `r_defs.h`, ...), `make clean` first, or old objects keep
+  the old sizes (LTO warns "type ... does not match original declaration").
+- `key_pause` and other newer keys live in the second config,
+  `doom-asciidoom.cfg` (`-extraconfig FILE` in tests), not `.default.cfg`.
