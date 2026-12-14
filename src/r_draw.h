@@ -96,6 +96,10 @@ void	R_InitTranslationTables (void);
 // Rendering function.
 void R_FillBackScreen (void);
 
+// Asciiverse: widescreen
+void R_FillFlat(byte *dest, int height, int y0);
+void R_ResizeScreen(void);
+
 // If the view size is not full screen, draws a border around it.
 void R_DrawViewBorder (void);
 

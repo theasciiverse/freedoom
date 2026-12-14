@@ -146,6 +146,8 @@ void V_DrawPatch(int x, int y, patch_t *patch)
     byte *source;
     int w;
 
+    // Asciiverse: x is in Doom's 320-pixel screen, centred on a wider one
+    x += WIDESCREENDELTA;
     y -= SHORT(patch->topoffset);
     x -= SHORT(patch->leftoffset);
 
@@ -195,6 +197,27 @@ void V_DrawPatch(int x, int y, patch_t *patch)
 }
 
 //
+// Asciiverse: a picture that fills Doom's whole 320x200 screen (title,
+// intermission, finale, help), centred with black either side.
+//
+
+void V_DrawPatchFullScreen(patch_t *patch)
+{
+    int y, d = WIDESCREENDELTA;
+
+    if (d > 0)
+    {
+        for (y = 0; y < SCREENHEIGHT; y++)
+        {
+            memset(dest_screen + y * SCREENWIDTH, 0, d);
+            memset(dest_screen + y * SCREENWIDTH + d + ORIGWIDTH, 0,
+                   SCREENWIDTH - d - ORIGWIDTH);
+        }
+    }
+    V_DrawPatch(0, 0, patch);
+}
+
+//
 // V_DrawPatchFlipped
 // Masks a column based masked pic to the screen.
 // Flips horizontally, e.g. to mirror face.
@@ -210,6 +233,7 @@ void V_DrawPatchFlipped(int x, int y, patch_t *patch)
     byte *source; 
     int w; 
  
+    x += WIDESCREENDELTA;   // Asciiverse: as in V_DrawPatch
     y -= SHORT(patch->topoffset); 
     x -= SHORT(patch->leftoffset); 
 

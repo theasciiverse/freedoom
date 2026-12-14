@@ -38,7 +38,9 @@ void dg_Create()
 		DOOMGENERIC_RESY = SCREENHEIGHT / i;
 	}
 
-	DG_ScreenBuffer = malloc((unsigned long)DOOMGENERIC_RESX * DOOMGENERIC_RESY * 4);
+	/* Asciiverse: room for a widescreen frame (i_video.h) */
+	DG_ScreenBuffer = malloc((unsigned long)(DOOMGENERIC_RESX > MAXWIDTH ? DOOMGENERIC_RESX : MAXWIDTH)
+				 * DOOMGENERIC_RESY * 4);
 
 	DG_Init();
 }

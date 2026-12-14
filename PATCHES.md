@@ -45,6 +45,32 @@ as Ghostty, kitty, WezTerm, foot and others have):
   with blocks, quadrants, sextants and the diagonal wedges of Symbols for
   Legacy Computing only, the same in every font), and libcaca's in local
   builds where it is installed. The picture changes at once.
+- **Widescreen** (Options, Widescreen, below Sound Volume; `av_widescreen`
+  in the config, on by default). Doom draws 320x200 at 4:3, and a terminal
+  window is usually wider. With our pictures (`-chars half`) at
+  `-scaling 1`, the screen is as wide as the window's shape asks, from 320
+  up to 560 pixels (21:9, `MAXWIDTH`), chosen again when the window is
+  resized: more is seen to the left and right, at the same size, with
+  nothing stretched. As Crispy Doom does it: the screen width became a
+  variable (`SCREENWIDTH` in `src/i_video.h`, `ORIGWIDTH` the old 320,
+  arrays sized by `MAXWIDTH`); the focal length, sprite, flat and light
+  scales come from the 4:3 width (`viewwidth_nonwide`,
+  `centerxfrac_nonwide`, projection) so the view only widens; everything
+  drawn in Doom's 320-pixel coordinates (menus, status bar, HUD text,
+  intermissions, finales) is centred by `V_DrawPatch`, `WIDESCREENDELTA`
+  in; full-screen pictures (title, help, intermission, finale, cast) get
+  black either side (`V_DrawPatchFullScreen`); the status bar has the
+  border's flat either side (`R_FillFlat`); a smaller view keeps the
+  screen's shape. The width changes between frames (`D_Display`), which
+  makes the view, back screen, status bar and automap again
+  (`R_ResizeScreen`, `AM_ResizeScreen`). The Options menu moved up 11
+  pixels to make room for the new line, drawn in the menu's text since
+  the WAD has no picture for it. A wide view sees more at once, so the
+  renderer's limits were raised: visplanes 128 to 1024 (running out stops
+  the game), drawsegs 256 to 2048, vissprites 128 to 1024, openings
+  64 to 256 per column. Renderer and drawing only; play and demos are
+  unchanged. Every map of Phase 1 and Phase 2 was played at 21:9 (god
+  mode, spinning and running) to check it.
 - **chafa linked in** (`AV_CHAFA_STATIC=1`, `asciiverse/static-libs.sh`):
   release builds take chafa and the GLib under it from their static
   archives, so the chafa pictures need nothing on the player's machine.

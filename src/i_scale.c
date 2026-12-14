@@ -28,6 +28,11 @@
 #include "m_argv.h"
 #include "z_zone.h"
 
+// Asciiverse: this window scaler is not used by the terminal port; it keeps
+// Doom's fixed 320 so its tables still build (SCREENWIDTH is a variable)
+#undef SCREENWIDTH
+#define SCREENWIDTH ORIGWIDTH
+
 #if defined(_MSC_VER) && !defined(__cplusplus)
 #define inline __inline
 #endif

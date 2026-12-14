@@ -38,7 +38,6 @@
 
 
 // ?
-#define MAXWIDTH			1120
 #define MAXHEIGHT			832
 
 // status bar height at bottom of screen
@@ -255,7 +254,9 @@ void R_DrawColumnLow (void)
 // Spectre/Invisibility.
 //
 #define FUZZTABLE		50 
-#define FUZZOFF	(SCREENWIDTH)
+// Asciiverse: rows up or down, times SCREENWIDTH where used (the width
+// is no longer a constant)
+#define FUZZOFF	1
 
 
 int	fuzzoffset[FUZZTABLE] =
@@ -325,7 +326,7 @@ void R_DrawFuzzColumn (void)
 	//  a pixel that is either one column
 	//  left or right of the current one.
 	// Add index from colormap to index.
-	*dest = colormaps[6*256+dest[fuzzoffset[fuzzpos]]]; 
+	*dest = colormaps[6*256+dest[fuzzoffset[fuzzpos]*SCREENWIDTH]]; 
 
 	// Clamp table lookup index.
 	if (++fuzzpos == FUZZTABLE) 
@@ -391,8 +392,8 @@ void R_DrawFuzzColumnLow (void)
 	//  a pixel that is either one column
 	//  left or right of the current one.
 	// Add index from colormap to index.
-	*dest = colormaps[6*256+dest[fuzzoffset[fuzzpos]]]; 
-	*dest2 = colormaps[6*256+dest2[fuzzoffset[fuzzpos]]]; 
+	*dest = colormaps[6*256+dest[fuzzoffset[fuzzpos]*SCREENWIDTH]]; 
+	*dest2 = colormaps[6*256+dest2[fuzzoffset[fuzzpos]*SCREENWIDTH]]; 
 
 	// Clamp table lookup index.
 	if (++fuzzpos == FUZZTABLE) 
@@ -816,6 +817,7 @@ void R_FillBackScreen (void)
     int		x;
     int		y; 
     patch_t*	patch;
+    int		bx;
 
     // DOOM border patch.
     char       *name1 = DEH_String("FLOOR7_2");
@@ -843,7 +845,7 @@ void R_FillBackScreen (void)
 	
     if (background_buffer == NULL)
     {
-        background_buffer = Z_Malloc(SCREENWIDTH * (SCREENHEIGHT - SBARHEIGHT),
+        background_buffer = Z_Malloc(MAXWIDTH * (SCREENHEIGHT - SBARHEIGHT),
                                      PU_STATIC, NULL);
     }
 
@@ -874,43 +876,78 @@ void R_FillBackScreen (void)
 
     V_UseBuffer(background_buffer);
 
+    // Asciiverse: V_DrawPatch centres Doom's 320 pixels; these are
+    // screen positions
+    bx = viewwindowx - WIDESCREENDELTA;
+
     patch = W_CacheLumpName(DEH_String("brdr_t"),PU_CACHE);
 
     for (x=0 ; x<scaledviewwidth ; x+=8)
-	V_DrawPatch(viewwindowx+x, viewwindowy-8, patch);
+	V_DrawPatch(bx+x, viewwindowy-8, patch);
     patch = W_CacheLumpName(DEH_String("brdr_b"),PU_CACHE);
 
     for (x=0 ; x<scaledviewwidth ; x+=8)
-	V_DrawPatch(viewwindowx+x, viewwindowy+viewheight, patch);
+	V_DrawPatch(bx+x, viewwindowy+viewheight, patch);
     patch = W_CacheLumpName(DEH_String("brdr_l"),PU_CACHE);
 
     for (y=0 ; y<viewheight ; y+=8)
-	V_DrawPatch(viewwindowx-8, viewwindowy+y, patch);
+	V_DrawPatch(bx-8, viewwindowy+y, patch);
     patch = W_CacheLumpName(DEH_String("brdr_r"),PU_CACHE);
 
     for (y=0 ; y<viewheight ; y+=8)
-	V_DrawPatch(viewwindowx+scaledviewwidth, viewwindowy+y, patch);
+	V_DrawPatch(bx+scaledviewwidth, viewwindowy+y, patch);
 
     // Draw beveled edge. 
-    V_DrawPatch(viewwindowx-8,
+    V_DrawPatch(bx-8,
                 viewwindowy-8,
                 W_CacheLumpName(DEH_String("brdr_tl"),PU_CACHE));
     
-    V_DrawPatch(viewwindowx+scaledviewwidth,
+    V_DrawPatch(bx+scaledviewwidth,
                 viewwindowy-8,
                 W_CacheLumpName(DEH_String("brdr_tr"),PU_CACHE));
     
-    V_DrawPatch(viewwindowx-8,
+    V_DrawPatch(bx-8,
                 viewwindowy+viewheight,
                 W_CacheLumpName(DEH_String("brdr_bl"),PU_CACHE));
     
-    V_DrawPatch(viewwindowx+scaledviewwidth,
+    V_DrawPatch(bx+scaledviewwidth,
                 viewwindowy+viewheight,
                 W_CacheLumpName(DEH_String("brdr_br"),PU_CACHE));
 
     V_RestoreBuffer();
 } 
  
+
+//
+// Asciiverse: fill a SCREENWIDTH-wide buffer of the given height with the
+// border's flat, as R_FillBackScreen does, its rows lined up with screen
+// row y0 so the pattern meets the one above it.
+//
+void R_FillFlat(byte *dest, int height, int y0)
+{
+    byte *src;
+    int x, y;
+
+    src = W_CacheLumpName(DEH_String(gamemode == commercial ? "GRNROCK"
+                                                             : "FLOOR7_2"),
+                          PU_CACHE);
+    for (y = 0; y < height; y++)
+        for (x = 0; x < SCREENWIDTH; x++)
+            *dest++ = src[(((y + y0) & 63) << 6) + (x & 63)];
+}
+
+//
+// Asciiverse: the screen changed width: the back screen is made again
+//
+void R_ResizeScreen(void)
+{
+    if (background_buffer != NULL)
+    {
+        Z_Free(background_buffer);
+        background_buffer = NULL;
+    }
+    memset(I_VideoBuffer, 0, MAXWIDTH * SCREENHEIGHT);
+}
 
 //
 // Copy a screen buffer.

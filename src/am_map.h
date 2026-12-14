@@ -42,6 +42,9 @@ void AM_Drawer (void);
 // if the level is completed while it is up.
 void AM_Stop (void);
 
+// Asciiverse: the screen changed width
+void AM_ResizeScreen (void);
+
 
 extern cheatseq_t cheat_amap;
 

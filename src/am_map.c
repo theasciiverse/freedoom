@@ -198,7 +198,6 @@ static int 	grid = 0;
 static int 	leveljuststarted = 1; 	// kluge until AM_LevelInit() is called
 
 bool    	automapactive = false;
-static int 	finit_width = SCREENWIDTH;
 static int 	finit_height = SCREENHEIGHT - 32;
 
 // location of window on screen
@@ -335,6 +334,25 @@ void AM_restoreScaleAndLoc(void)
     // Change the scaling multipliers
     scale_mtof = FixedDiv(f_w<<FRACBITS, m_w);
     scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
+}
+
+//
+// Asciiverse: the screen changed width; keep the map's centre and scale
+//
+void AM_findMinMaxBoundaries(void);
+
+void AM_ResizeScreen(void)
+{
+    f_w = SCREENWIDTH;
+    if (gamestate != GS_LEVEL || plr == NULL)
+        return;
+    AM_findMinMaxBoundaries();
+    if (scale_mtof < min_scale_mtof)
+        scale_mtof = min_scale_mtof;
+    if (scale_mtof > max_scale_mtof)
+        scale_mtof = max_scale_mtof;
+    scale_ftom = FixedDiv(FRACUNIT, scale_mtof);
+    AM_activateNewScale();
 }
 
 //
@@ -520,7 +538,7 @@ void AM_LevelInit(void)
     leveljuststarted = 0;
 
     f_x = f_y = 0;
-    f_w = finit_width;
+    f_w = SCREENWIDTH;   // Asciiverse: was finit_width, 320
     f_h = finit_height;
 
     AM_clearMarks();
@@ -1323,7 +1341,7 @@ void AM_drawMarks(void)
 	    fx = CXMTOF(markpoints[i].x);
 	    fy = CYMTOF(markpoints[i].y);
 	    if (fx >= f_x && fx <= f_w - w && fy >= f_y && fy <= f_h - h)
-		V_DrawPatch(fx, fy, marknums[i]);
+		V_DrawPatch(fx - WIDESCREENDELTA, fy, marknums[i]);
 	}
     }
 

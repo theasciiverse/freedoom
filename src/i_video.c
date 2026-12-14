@@ -38,6 +38,9 @@ rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 #include "doomkeys.h"
 #include "i_joystick.h"
 
+// Asciiverse: the screen's width (i_video.h), ORIGWIDTH unless widescreen
+int av_screenwidth = ORIGWIDTH;
+
 #include "doomgeneric.h"
 
 #include <stdlib.h>
@@ -183,7 +186,8 @@ void I_InitGraphics (void)
 	printf("I_InitGraphics: Scaling factor: %d\n", fb_scaling);
 
     /* Allocate screen to draw to */
-	I_VideoBuffer = (byte*)Z_Malloc (SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);  // For DOOM to draw on
+	I_VideoBuffer = (byte*)Z_Malloc (MAXWIDTH * SCREENHEIGHT, PU_STATIC, NULL);
+	memset(I_VideoBuffer, 0, MAXWIDTH * SCREENHEIGHT);  // For DOOM to draw on
 
 	screenvisible = true;
 
@@ -225,6 +229,11 @@ void I_FinishUpdate (void)
     /* DRAW SCREEN */
     line_in  = (unsigned char *) I_VideoBuffer;
     line_out = (unsigned char *) DG_ScreenBuffer;
+
+    // Asciiverse: widescreen frames are as wide as the screen (only with
+    // -scaling 1, where the frame is the screen pixel for pixel)
+    if (fb_scaling == 1)
+        DOOMGENERIC_RESX = s_Fb.xres = SCREENWIDTH;
 
     y = s_Fb.yres;
 

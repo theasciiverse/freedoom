@@ -24,7 +24,16 @@
 
 // Screen width and height.
 
-#define SCREENWIDTH  320
+// Asciiverse: widescreen. The screen is ORIGWIDTH (320) pixels wide in
+// Doom, and here as wide as the terminal's shape asks, up to MAXWIDTH
+// (21:9 at Doom's pixel shape): the 3D view gets wider, everything drawn
+// in Doom's 320-pixel coordinates (menus, status bar, intermissions) is
+// centred, WIDESCREENDELTA pixels in. Arrays are sized by MAXWIDTH.
+#define ORIGWIDTH    320
+#define MAXWIDTH     560
+extern int av_screenwidth;
+#define SCREENWIDTH  av_screenwidth
+#define WIDESCREENDELTA ((SCREENWIDTH - ORIGWIDTH) / 2)
 #define SCREENHEIGHT 200
 
 // Screen width used for "squash" scale functions

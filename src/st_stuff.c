@@ -254,7 +254,7 @@
 #define ST_OUTHEIGHT		1
 
 #define ST_MAPTITLEX \
-    (SCREENWIDTH - ST_MAPWIDTH * ST_CHATFONTWIDTH)
+    (ORIGWIDTH - ST_MAPWIDTH * ST_CHATFONTWIDTH)
 
 #define ST_MAPTITLEY		0
 #define ST_MAPHEIGHT		1
@@ -420,6 +420,11 @@ void ST_refreshBackground(void)
     {
         V_UseBuffer(st_backing_screen);
 
+	// Asciiverse: on a wide screen, the border's flat either side of
+	// the 320-pixel bar
+	if (WIDESCREENDELTA > 0)
+	    R_FillFlat(st_backing_screen, ST_HEIGHT, ST_Y);
+
 	V_DrawPatch(ST_X, 0, sbar);
 
 	if (netgame)
@@ -427,7 +432,7 @@ void ST_refreshBackground(void)
 
         V_RestoreBuffer();
 
-	V_CopyRect(ST_X, 0, st_backing_screen, ST_WIDTH, ST_HEIGHT, ST_X, ST_Y);
+	V_CopyRect(0, 0, st_backing_screen, SCREENWIDTH, ST_HEIGHT, 0, ST_Y);
     }
 
 }
@@ -1411,6 +1416,6 @@ void ST_Stop (void)
 void ST_Init (void)
 {
     ST_loadData();
-    st_backing_screen = (byte *) Z_Malloc(ST_WIDTH * ST_HEIGHT, PU_STATIC, 0);
+    st_backing_screen = (byte *) Z_Malloc(MAXWIDTH * ST_HEIGHT, PU_STATIC, 0);
 }
 
