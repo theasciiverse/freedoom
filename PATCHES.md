@@ -41,8 +41,10 @@ as Ghostty, kitty, WezTerm, foot and others have):
   terminal means the picture; left and right choose it; `av_picture` in the
   config; the old high/low detail is left at high): half blocks, sextants (2x3 sub-pixels a cell in two colours)
   and Braille (2x4 square dots a cell in two colours), chafa's fine, block
-  and ASCII pictures, and libcaca's in local builds where it is installed.
-  The picture changes at once.
+  and ASCII pictures, Mosaic (picture 7, after Sextants in the menu: chafa
+  with blocks, quadrants, sextants and the diagonal wedges of Symbols for
+  Legacy Computing only, the same in every font), and libcaca's in local
+  builds where it is installed. The picture changes at once.
 - **chafa linked in** (`AV_CHAFA_STATIC=1`, `asciiverse/static-libs.sh`):
   release builds take chafa and the GLib under it from their static
   archives, so the chafa pictures need nothing on the player's machine.

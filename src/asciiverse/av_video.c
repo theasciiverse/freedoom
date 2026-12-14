@@ -10,6 +10,9 @@
  *                  square and the second colour fills between them.
  *   3 to 5         chafa (fine, blocks, ASCII), when built with libchafa.
  *   6              libcaca, 16 colours, when built with it.
+ *   7 mosaic       chafa with shapes that are pure geometry: blocks, halves,
+ *                  quadrants, sextants and the diagonal wedges of Symbols for
+ *                  Legacy Computing (U+1FB3C on), the same in every font.
  *
  * The game's frame (320x200 with -scaling 1) is fitted to the terminal at
  * Doom's 4:3, centred, and follows the terminal when it is resized. Our own
@@ -42,7 +45,7 @@ unsigned AV_Pictures(void)
     unsigned mask = 1u | 2u | 4u;
 
 #ifdef AV_HAVE_CHAFA
-    mask |= 8u | 16u | 32u;
+    mask |= 8u | 16u | 32u | 128u;
 #endif
 #ifdef AV_HAVE_CACA
     mask |= 64u;
@@ -302,6 +305,9 @@ static bool ChafaSetup(unsigned w, unsigned h, int symbols)
         chafa_term = chafa_term_db_detect(chafa_term_db_get_default(), environ);
     tags = symbols == 0 ? CHAFA_SYMBOL_TAG_ALL
          : symbols == 1 ? (CHAFA_SYMBOL_TAG_BLOCK | CHAFA_SYMBOL_TAG_SPACE)
+         : symbols == 3 ? (CHAFA_SYMBOL_TAG_BLOCK | CHAFA_SYMBOL_TAG_SPACE |
+                           CHAFA_SYMBOL_TAG_HALF | CHAFA_SYMBOL_TAG_QUAD |
+                           CHAFA_SYMBOL_TAG_SEXTANT | CHAFA_SYMBOL_TAG_WEDGE)
          : (CHAFA_SYMBOL_TAG_ASCII);
     map = chafa_symbol_map_new();
     chafa_symbol_map_add_by_tags(map, tags);
@@ -370,12 +376,12 @@ static void DrawWhole(int picture, const uint32_t *fb, unsigned fw,
                       unsigned row0, unsigned x0)
 {
 #ifdef AV_HAVE_CHAFA
-    if (picture >= 3 && picture <= 5)
+    if ((picture >= 3 && picture <= 5) || picture == 7)
     {
         GString *gs;
         size_t i, n = (size_t) fw * fh;
 
-        if (!ChafaSetup(w, rows, picture - 3))
+        if (!ChafaSetup(w, rows, picture == 7 ? 3 : picture - 3))
             return;
         if (rgb_size < n * 3)
         {
@@ -450,7 +456,7 @@ void AV_DrawHalf(const uint32_t *fb, unsigned fw, unsigned fh)
         const char *t = getenv("AV_TOLERANCE");
         tolerance = t != NULL ? atoi(t) : 6;
     }
-    if (picture < 0 || picture > 6 || !(AV_Pictures() & (1u << picture)))
+    if (picture < 0 || picture > 7 || !(AV_Pictures() & (1u << picture)))
         picture = 0;
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 && ws.ws_row > 0)
     {

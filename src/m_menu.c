@@ -904,12 +904,21 @@ static void M_ChangePicture(int choice)
     unsigned AV_Pictures(void);
     int i;
 
-    for (i = 0; i < 7; i++)
+    // the numbers are saved, so they only grow; the menu order puts
+    // Mosaic after Sextants
+    static const int order[8] = { 0, 1, 7, 2, 3, 4, 5, 6 };
+    int at = 0;
+
+    for (i = 0; i < 8; i++)
+        if (order[i] == av_picture)
+            at = i;
+    for (i = 0; i < 8; i++)
     {
-        av_picture = (av_picture + (choice ? 1 : 6)) % 7;
-        if (AV_Pictures() & (1u << av_picture))
+        at = (at + (choice ? 1 : 7)) % 8;
+        if (AV_Pictures() & (1u << order[at]))
             break;
     }
+    av_picture = order[at];
 }
 #endif
 
@@ -1079,12 +1088,12 @@ void M_DrawOptions(void)
 		 9,screenSize);
 #ifdef AV_SOUND
     {
-        static char *names[7] = {
+        static char *names[8] = {
             "HALF BLOCKS", "SEXTANTS", "BRAILLE", "CHAFA FINE",
-            "CHAFA BLOCKS", "CHAFA ASCII", "CACA"
+            "CHAFA BLOCKS", "CHAFA ASCII", "CACA", "MOSAIC"
         };
         extern int av_picture;
-        int p = av_picture >= 0 && av_picture < 7 ? av_picture : 0;
+        int p = av_picture >= 0 && av_picture < 8 ? av_picture : 0;
 
         // the value of Graphic Detail: the picture, right of the label,
         // kept inside the 320-pixel screen
