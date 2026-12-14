@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Records asciiverse/freedoom.cast, the catalog preview, at 100x30
 (hub/RECORDING.md): the staged game (asciiverse/stage.sh first), started by
-its start script with a scratch HOME, in the half-block picture. It shows
+its start script with a scratch HOME, in the Mosaic picture (PICTURE=n
+sets another: 0 half blocks, 7 Mosaic; the game itself still starts in half
+blocks) and widescreen, as wide as 100x30 allows. It shows
 Freedoom's title and then its own demos, the recorded games Doom plays
 while nobody touches it, then quits through the menu. Sound is off
 (-nosound), so recording plays nothing aloud; a cast carries no sound
@@ -26,6 +28,14 @@ home = tempfile.mkdtemp()
 env = dict(os.environ, HOME=home, TERM="xterm-256color", COLORTERM="truecolor",
            LANG="C.UTF-8")
 env.pop("XDG_DATA_HOME", None)
+# the picture: the start script copies default.cfg into the player's folder
+# only when it is missing, so a seeded copy chooses it
+userdir = os.path.join(home, ".local", "share", "freedoom")
+os.makedirs(userdir)
+with open(os.path.join(root, "stage", "default.cfg")) as f:
+    cfg = f.read()
+with open(os.path.join(userdir, ".default.cfg"), "w") as f:
+    f.write(cfg.rstrip("\n") + "\nav_picture %s\n" % os.environ.get("PICTURE", "7"))
 
 screen = pyte.Screen(COLS, ROWS)
 stream = pyte.ByteStream(screen)
