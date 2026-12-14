@@ -42,6 +42,7 @@
 
 #include "doomkeys.h"
 #include "m_argv.h"
+#include "av_evdev.h"
 
 #define PRE_REPEAT_MS 550
 #define REPEAT_GAP_MS 100
@@ -79,6 +80,15 @@ static bool mouse_changed;
 static int last_x = -1;
 static double turn_per_unit;    /* Doom mouse units per cell or pixel */
 static double mouse_acc;        /* movement not yet passed on */
+/* The mouse read directly (Linux evdev, where /dev/input may be read):
+   real relative motion with no screen edge, the device grabbed while
+   playing so the desktop pointer stays put and no click leaves the
+   window. Let go in menus, while paused and when the terminal loses
+   focus (CSI ? 1004 h). -mouseterm keeps to the terminal's reports. */
+static bool evdev_live;         /* a device is open */
+static bool evdev_grabbed;
+static bool term_focused = true;
+static bool evdev_drained;      /* this tic's motion read */
 static unsigned wheel_up, wheel_down;
 static int clicked;             /* buttons pressed since last passed on */
 static int wheel_step;          /* 1: a wheel press was sent, release next */
@@ -245,7 +255,7 @@ static void Mouse(unsigned b, unsigned x, unsigned y, bool release)
         return;
     }
 
-    if (last_x >= 0)
+    if (last_x >= 0 && !evdev_grabbed)
     {
         double d = ((double) x - last_x) * turn_per_unit;
 
@@ -372,6 +382,14 @@ static size_t ParseOne(const unsigned char *buf, size_t len, uint32_t now,
         if (i >= len)
             return len > 32 ? len : 0;  /* incomplete (or junk) */
 
+        if (i == 2 && (buf[i] == 'I' || buf[i] == 'O'))
+        {
+            /* focus in or out (CSI ? 1004 h) */
+            term_focused = buf[i] == 'I';
+            if (mouse_log)
+                fprintf(stderr, "mouse: focus %s\n", term_focused ? "in" : "out");
+            return i + 1;
+        }
         if (buf[2] == '<' && (buf[i] == 'M' || buf[i] == 'm'))
         {
             /* an SGR mouse report: CSI < b ; x ; y M (m on release) */
@@ -442,17 +460,115 @@ void AV_InputInit(void)
     mouse_log = !isatty(STDERR_FILENO);
     if (mouse_on)
     {
-        fputs("\033[?1003h\033[?1006h\033[?1016h\033[?1016$p", stdout);
+        fputs("\033[?1003h\033[?1006h\033[?1016h\033[?1016$p\033[?1004h", stdout);
         MouseScale();
+        if (M_CheckParm("-mouseterm") == 0)
+        {
+            char err[256];
+
+            evdev_live = av_evdev_open(NULL, err, sizeof err) == 0;
+            if (mouse_log)
+            {
+                if (evdev_live)
+                    fprintf(stderr, "mouse: evdev %s (%s), grabbed while playing\n",
+                            av_evdev_path(), av_evdev_name());
+                else
+                    fprintf(stderr, "mouse: terminal reports (evdev: %s)\n", err);
+            }
+        }
     }
     fflush(stdout);
+}
+
+/* Called every tic with whether the game wants the mouse (a level is on,
+   no menu, not paused): the evdev device is grabbed only then, and only
+   while the terminal has focus. */
+void AV_MouseGrab(int playing)
+{
+    bool want = evdev_live && playing && term_focused;
+
+    if (want == evdev_grabbed)
+        return;
+    if (av_evdev_grab(want ? 1 : 0) != 0)
+    {
+        if (mouse_log)
+            fprintf(stderr, "mouse: could not grab %s, terminal reports instead\n",
+                    av_evdev_path());
+        av_evdev_close();
+        evdev_live = false;
+        evdev_grabbed = false;
+        return;
+    }
+    evdev_grabbed = want;
+    if (mouse_log)
+        fprintf(stderr, "mouse: %s\n", want ? "grabbed" : "let go");
+    /* buttons held when letting go never send their release */
+    mouse_buttons = 0;
+    mouse_changed = true;
+}
+
+static void EvdevButton(int button, int down)
+{
+    static const int bit[3] = { 1, 4, 2 };  /* left, middle, right */
+
+    if (!evdev_grabbed)
+        return;
+    if (button == 3 || button == 4)
+    {
+        if (down)
+        {
+            if (button == 3)
+                wheel_up++;
+            else
+                wheel_down++;
+        }
+        return;
+    }
+    if (button > 2)
+        return;
+    if (down)
+    {
+        mouse_buttons |= bit[button];
+        clicked |= bit[button];
+    }
+    else
+    {
+        mouse_buttons &= ~bit[button];
+    }
+    mouse_changed = true;
+}
+
+/* What the device has queued: motion 1:1 in Doom's units, as Doom with a
+   real mouse; discarded while not grabbed (the terminal has the pointer
+   then). */
+static void EvdevDrain(void)
+{
+    int dx = 0, dy = 0;
+
+    if (!evdev_live || evdev_drained)
+        return;
+    evdev_drained = true;
+    if (av_evdev_drain(&dx, &dy, EvdevButton) < 0)
+    {
+        if (mouse_log)
+            fprintf(stderr, "mouse: evdev device went away, terminal reports instead\n");
+        evdev_live = false;
+        evdev_grabbed = false;
+        return;
+    }
+    if (evdev_grabbed && dx != 0)
+    {
+        mouse_acc += dx;
+        mouse_changed = true;
+    }
 }
 
 void AV_InputShutdown(void)
 {
     fputs("\033[<u", stdout);
     if (mouse_on)
-        fputs("\033[?1016l\033[?1006l\033[?1003l", stdout);
+        fputs("\033[?1004l\033[?1016l\033[?1006l\033[?1003l", stdout);
+    av_evdev_close();
     fflush(stdout);
     if (have_saved)
         tcsetattr(STDIN_FILENO, TCSANOW, &saved);
@@ -467,6 +583,7 @@ void AV_ReadInput(uint32_t now)
     if (mouse_on)
         MouseScale();               /* the window may have changed size */
     tic_done = false;
+    evdev_drained = false;
 
     /* everything waiting, kept with what was left over last time */
     for (;;)
@@ -538,6 +655,7 @@ int AV_GetMouse(int *buttons, int *dx)
 
     if (!mouse_on || tic_done)
         return 0;
+    EvdevDrain();
     if (wheel_step)
     {
         wheel_step = 0;

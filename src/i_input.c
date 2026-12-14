@@ -26,6 +26,7 @@
 #include "deh_str.h"
 #include "doomtype.h"
 #include "doomkeys.h"
+#include "doomdef.h"     /* gamestate_t, for the mouse grab */
 #include "i_joystick.h"
 #include "i_system.h"
 #include "i_swap.h"
@@ -44,6 +45,7 @@
 
 #ifdef AV_MOUSE
 int AV_GetMouse(int *buttons, int *dx); /* Asciiverse: asciiverse/av_input.c */
+void AV_MouseGrab(int playing);
 #endif
 
 int vanilla_keyboard_mapping = 1;
@@ -336,7 +338,11 @@ void I_GetEvent(void)
        sliders alone. */
     {
         extern bool menuactive;
+        extern bool paused;
+        extern gamestate_t gamestate;
         int buttons, dx;
+
+        AV_MouseGrab(!menuactive && !paused && gamestate == GS_LEVEL);
 
         while (AV_GetMouse(&buttons, &dx))
         {

@@ -90,7 +90,7 @@ ifneq ($(PLATFORM),win64)
 SRC += asciiverse/av_input.c asciiverse/av_video.c asciiverse/av_audio.c \
 	asciiverse/i_oplmusic.c asciiverse/midifile.c asciiverse/mus2mid.c \
 	asciiverse/opl.c asciiverse/opl_queue.c asciiverse/opl3.c \
-	asciiverse/av_pad.c
+	asciiverse/av_pad.c asciiverse/av_evdev.c
 CFLAGS += -DAV_SOUND -DAV_GAMEPAD -DAV_MOUSE
 LIBS += -lpthread -ldl
 # chafa and libcaca pictures (Options, Picture) when the libraries are here,

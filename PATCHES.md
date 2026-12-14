@@ -97,6 +97,16 @@ as Ghostty, kitty, WezTerm, foot and others have):
   and the next event then overwrote the movement (turning right and back
   the same distance did not come back to the same angle). With stderr
   redirected, every mouse report and what went to the game is logged.
+- **The mouse read directly** (`src/asciiverse/av_evdev.c`, from
+  Aftershock, and `av_input.c`): on Linux, where a mouse in `/dev/input`
+  can be read (the `input` group), the game reads it itself, real relative
+  motion 1:1 as Doom with a mouse, with no screen edge to stop turning.
+  The device is grabbed while playing (a level on, no menu, not paused,
+  the terminal focused, from focus reports `CSI ? 1004 h`), so the desktop
+  pointer stays put and no click leaves the window; it is let go
+  otherwise and the terminal's reports serve the menus. Keyboards are
+  never opened. Without a readable mouse, or with `-mouseterm`, the
+  terminal's reports as above.
 - **Gamepads, on Linux** (`src/asciiverse/av_pad.c`). doom-ascii had no
   joystick: the engine's input for one (`ev_joystick`) was there, but its
   SDL reader is left out of the build. A terminal cannot report a pad, so
