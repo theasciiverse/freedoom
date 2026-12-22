@@ -12,7 +12,9 @@
 # binary cannot; the binary links only libc and libm, and plays silently
 # where no sound library is found. Built on Ubuntu 22.04, so they run on
 # glibc 2.35 and newer. macOS builds natively on a runner of each
-# architecture (Core Audio). No Windows build.
+# architecture (Core Audio). Windows x64 and ARM64 (freedoom-<target>.zip):
+# upstream's own Windows engine, built in MSYS2 with clang and linked
+# statically (asciiverse/build-windows.sh; no sound, no half picture).
 
 name: release
 
@@ -122,8 +124,56 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, runner: windows-2025, sys: UCRT64, pkg: mingw-w64-ucrt-x86_64 }
+          - { target: aarch64-pc-windows-gnu, runner: windows-11-arm, sys: CLANGARM64, pkg: mingw-w64-clang-aarch64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      # keep LF: patches and shell scripts break on CRLF
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.sys }}
+          update: false
+          install: git make patch zip unzip ${{ matrix.pkg }}-clang 
+
+      - name: Build
+        env:
+          CC: clang
+          CXX: clang++
+          TARGET: ${{ matrix.target }}
+        run: |
+          sh asciiverse/build-windows.sh
+
+      - name: Package for av
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p dist
+          (cd stage && zip -qr "../dist/$ID-$TARGET.zip" .)
+          for f in $(find stage -name '*.exe'); do echo "$f:"; objdump -p "$f" | sed -n 's/^[[:space:]]*DLL Name: /  /p'; done
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
   release:
-    needs: [build]
+    needs: [build, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

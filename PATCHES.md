@@ -193,5 +193,25 @@ sets the wheel to change weapon.
 
 - The bindings are upstream's: arrows to move, `,` and `.` to strafe,
   Space to fire, `E` to use, `]` to run, `1`-`7` for weapons.
-- No Windows build here (upstream's builds Windows; the half picture and
-  the new keyboard are Unix only).
+- On Windows the engine is upstream's own Windows build, as it was (see
+  below): the half picture, sound, the mouse, the gamepad and the new
+  keyboard are Unix only.
+
+## Windows (since v0.3.2-av.14)
+
+- `freedoom-<target>.zip` for Windows x64 and ARM64
+  (`x86_64-pc-windows-gnu`, `aarch64-pc-windows-gnu`): `freedoom.exe` at
+  the top with Freedoom: Phase 1 and Phase 2 and the engine's key settings
+  (`default.cfg`) beside it. The engine is upstream's Windows build
+  (`Makefile`, `PLATFORM=win64`: its console picture and its keyboard, no
+  sound), built in MSYS2 with clang (LTO through lld) by
+  `asciiverse/build-windows.sh` and linked statically. Its licence is
+  upstream's alone (no chafa or GLib in it), so `licenses/` is left out.
+- `asciiverse/win/start.c` does what the start script does on Unix, since
+  Windows starts `freedoom.exe` directly: upstream's `main()` is compiled as
+  `av_engine_main` (`-Dmain=av_engine_main`, no source change) and called
+  after the game has moved into `%APPDATA%\freedoom` (its config and saved
+  games go where it runs, never the install folder), with the key settings
+  put there on the first run, and `-iwad` set to `freedoom1.wad` beside the
+  program unless given (`-iwad freedoom2.wad` finds Phase 2 there). It does
+  not add `-chars half -scaling 1`.
