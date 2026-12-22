@@ -148,7 +148,7 @@ jobs:
         with:
           msystem: ${{ matrix.sys }}
           update: false
-          install: git make patch zip unzip ${{ matrix.pkg }}-clang 
+          install: git make patch zip unzip ${{ matrix.pkg }}-clang ${{ matrix.pkg }}-lld
 
       - name: Build
         env:
